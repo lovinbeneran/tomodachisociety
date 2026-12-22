@@ -19,12 +19,9 @@ Repo ini berisi versi single-file dari website-nya:
 Versi live di-hosting di Cloudflare Pages (project `tomodachi-society`,
 production branch `main`) dengan direct upload:
 
-1. Siapkan folder berisi `index.html` (dan folder `assets/` kalau pakai
-   versi multi-file).
-2. Upload ke project Pages lewat dashboard Cloudflare
-   (Workers & Pages → project → Create deployment → Upload assets),
-   atau via API `pages/projects/<project>/deployments`.
-3. Selesai — situs terbit di `https://tomodachi-society.pages.dev`.
+Lihat **DEPLOY.md** dan jalankan `node deploy.mjs`. Manifest harus lengkap,
+content-type harus benar, dan `_worker.js` dikirim sebagai bundle —
+detail dan alasan tiap aturan ada di DEPLOY.md.
 
 Catatan: versi live saat ini adalah versi multi-file
 (`index.html` + `assets/*.webp`); file di repo ini adalah salinan

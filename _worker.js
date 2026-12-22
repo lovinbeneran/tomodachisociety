@@ -35,15 +35,29 @@ function pick(body) {
   return out;
 }
 
+const CONTENT_TYPES = { ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8" };
+async function serveAsset(req, env, pathname) {
+  const res = await env.ASSETS.fetch(req);
+  const ext = pathname === "/" || pathname === "/admin" || pathname === "/admin/" || !/\.[a-z0-9]+$/i.test(pathname) ? ".html" : pathname.match(/\.[a-z0-9]+$/i)[0].toLowerCase();
+  const ct = CONTENT_TYPES[ext];
+  if (!ct || res.status >= 300 && res.status < 400) return res;
+  const headers = new Headers(res.headers);
+  headers.set("content-type", ct);
+  return new Response(res.body, { status: res.status, headers });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/admin" || path === "/admin/") {
-      return env.ASSETS.fetch(new URL("/admin.html", url));
+    if (path === "/favicon.ico") {
+      return serveAsset(new URL("/assets/logo.webp", url), env, "/assets/logo.webp");
     }
-    if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (path === "/admin" || path === "/admin/") {
+      return serveAsset(new URL("/admin.html", url), env, "/admin.html");
+    }
+    if (!path.startsWith("/api/")) return serveAsset(req, env, path);
     if (!env.DB) return json({ error: "Database belum terhubung" }, 503);
 
     try {
