@@ -391,6 +391,9 @@
     padding:10px 20px;font-weight:900;text-transform:uppercase;letter-spacing:.03em;font-size:13.5px;
     color:rgba(0,0,0,.55);
   }
+  a.card-btn{color:var(--black);background:var(--yellow);text-decoration:none;box-shadow:var(--sh1)}
+  a.card-btn:hover{transform:translate(-2px,-2px);box-shadow:var(--sh2)}
+  a.card-btn:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
   .event-empty{
     display:none;background:var(--white);border:var(--bd);border-radius:var(--r);box-shadow:var(--sh2);
     padding:34px 26px;text-align:center;
@@ -1130,6 +1133,64 @@
   var eventCity = document.getElementById("eventCity");
   var eventMonth = document.getElementById("eventMonth");
 
+
+  /* Link listing: URL/domain/@username asli jadi tombol klikabel.
+     Placeholder contoh tetap non-klik; data asli tanpa link tidak diberi chip palsu. */
+  function escHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function parseListingLink(raw){
+    var value = String(raw || "").trim();
+    if (!value || /\(contoh\)/i.test(value)) return null;
+    var handle = value.match(/^@([A-Za-z0-9._]{1,30})$/);
+    if (handle) return { href:"https://www.instagram.com/" + handle[1] + "/", label:"Instagram", handle:"@" + handle[1] };
+    var phone = value.replace(/[\s().-]/g, "");
+    if (/^(?:\+62|62|0)8\d{7,13}$/.test(phone)) {
+      var wa = phone.replace(/^\+/, "").replace(/^0/, "62");
+      return { href:"https://wa.me/" + wa, label:"WhatsApp", handle:"" };
+    }
+    var candidate = value;
+    if (/^www\./i.test(candidate)) candidate = "https://" + candidate;
+    else if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate) &&
+             /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#]\S*)?$/i.test(candidate)) candidate = "https://" + candidate;
+    try {
+      var u = new URL(candidate);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+      var host = u.hostname.replace(/^www\./, "").toLowerCase();
+      var label = "Lihat Info", shown = "";
+      if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+        label = "Instagram";
+        var ig = u.pathname.split("/").filter(Boolean)[0];
+        if (ig) shown = "@" + ig;
+      } else if (host === "tiktok.com" || host.endsWith(".tiktok.com")) label = "TikTok";
+      else if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") label = "YouTube";
+      else if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com") label = "Facebook";
+      else if (host === "x.com" || host === "twitter.com") label = "X / Twitter";
+      else if (host === "wa.me" || host === "api.whatsapp.com" || host.endsWith(".whatsapp.com")) label = "WhatsApp";
+      else if (host === "t.me" || host === "telegram.me") label = "Telegram";
+      return { href:u.href, label:label, handle:shown };
+    } catch (_) { return null; }
+  }
+  function listingFoot(raw, contoh, exampleLabel){
+    var parsed = parseListingLink(raw);
+    if (parsed) {
+      return '<div class="event-foot"><a class="card-btn card-link" href="' + escHtml(parsed.href) +
+        '" target="_blank" rel="noopener noreferrer">' + escHtml(parsed.label) + ' ↗</a>' +
+        (parsed.handle ? '<div class="comm-handle" style="margin-top:10px">' + escHtml(parsed.handle) + '</div>' : '') +
+        '</div>';
+    }
+    if (contoh !== false) {
+      return '<div class="event-foot"><span class="card-btn" aria-disabled="true">' + escHtml(exampleLabel) + '</span>' +
+        (raw ? '<div class="comm-handle" style="margin-top:10px">' + escHtml(raw) + '</div>' : '') + '</div>';
+    }
+    if (String(raw || "").trim()) {
+      return '<div class="event-foot"><div class="comm-handle">' + escHtml(raw) + '</div></div>';
+    }
+    return '';
+  }
+
   function fillOptions(select, values, allLabel){
     select.innerHTML = "";
     var all = document.createElement("option");
@@ -1176,7 +1237,7 @@
           '<li><span class="k">HTM</span><span>' + e.htm + '</span></li>' +
         '</ul>' +
         '<p>' + e.desc + '</p>' +
-        '<div class="event-foot"><span class="card-btn" aria-disabled="true">Link info (contoh)</span></div>' +
+        listingFoot(e.link, e.contoh, "Link info (contoh)") +
       '</article>';
     }).join("");
     eventEmpty.style.display = shown.length ? "none" : "block";
@@ -1256,8 +1317,7 @@
           '<li><span class="k">Anggota</span><span>' + k.anggota + '</span></li>' +
         '</ul>' +
         '<p>' + k.desc + '</p>' +
-        '<div class="event-foot"><span class="card-btn" aria-disabled="true">Instagram (contoh)</span>' +
-        '<div class="comm-handle" style="margin-top:10px">' + k.sosmed + '</div></div>' +
+        listingFoot(k.sosmed, k.contoh, "Instagram (contoh)") +
       '</article>';
     }).join("");
     komunitasEmpty.style.display = shown.length ? "none" : "block";
@@ -1339,8 +1399,7 @@
           '<li><span class="k">Ukuran</span><span>' + r.ukuran + '</span></li>' +
         '</ul>' +
         '<p>' + r.desc + '</p>' +
-        '<div class="event-foot"><span class="card-btn" aria-disabled="true">Instagram (contoh)</span>' +
-        '<div class="comm-handle" style="margin-top:10px">' + r.sosmed + '</div></div>' +
+        listingFoot(r.sosmed, r.contoh, "Instagram (contoh)") +
       '</article>';
     }).join("");
     rentalEmpty.style.display = shown.length ? "none" : "block";
@@ -1425,8 +1484,7 @@
           '<li><span class="k">Harga</span><span>' + m.harga + '</span></li>' +
         '</ul>' +
         '<p>' + m.desc + '</p>' +
-        '<div class="event-foot"><span class="card-btn" aria-disabled="true">Portofolio (contoh)</span>' +
-        '<div class="comm-handle" style="margin-top:10px">' + m.sosmed + '</div></div>' +
+        listingFoot(m.sosmed, m.contoh, "Portofolio (contoh)") +
       '</article>';
     }).join("");
     muaEmpty.style.display = shown.length ? "none" : "block";

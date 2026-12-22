@@ -102,7 +102,7 @@ function formHtml(item={}){
   return `<form id="itemForm" class="card"><h2>${editId?"Edit":"Tambah"} data — ${KATS[aktif]}</h2><div class="grid">`+
     fields.map(f=>`<div><label>${FIELD_LABEL[f]}</label>${
       f==="status"?`<select name="status">${["approved","draft","pending","rejected"].map(s=>`<option ${item.status===s?"selected":""}>${s}</option>`).join("")}</select>`
-      :`<input name="${f}" value="${esc(item[f]??(f==="contoh"?0:""))}">`}</div>`).join("")+
+      :`<input name="${f}" value="${esc(item[f]??(f==="contoh"?0:""))}"${f==="link" ? ' placeholder="https://instagram.com/... atau @username"' : ""}>`}</div>`).join("")+
     `</div><label>${FIELD_LABEL.deskripsi}</label><textarea name="deskripsi">${esc(item.deskripsi||"")}</textarea>
      <label>Foto listing (opsional, JPG/PNG/WebP — otomatis dikompres)</label>
      ${item.foto?`<img class="thumb" id="fotoPreview" src="/api/foto/${esc(item.foto)}" alt="Foto listing saat ini">`:'<img class="thumb" id="fotoPreview" alt="Preview foto" hidden>'}
