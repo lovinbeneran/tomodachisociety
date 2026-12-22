@@ -29,3 +29,16 @@ production branch `main`) dengan direct upload:
 Catatan: versi live saat ini adalah versi multi-file
 (`index.html` + `assets/*.webp`); file di repo ini adalah salinan
 single-file yang setara untuk penyimpanan source.
+
+## Panel admin + database (D1)
+
+- Website live: https://tomodachi-society.pages.dev
+- Panel admin: https://tomodachi-society.pages.dev/admin
+- API publik: `GET /api/listings?kategori=event|komunitas|rental|mua`,
+  `POST /api/kontribusi` (masuk antrian review).
+- Backend: `_worker.js` (Cloudflare Pages Functions, advanced mode) +
+  database D1 `tomodachi-db` (binding `DB`, skema di `schema.sql`).
+- Password admin disimpan sebagai secret `ADMIN_PASSWORD` di Cloudflare Pages
+  (Settings → Variables and secrets). Jangan commit password ke repo.
+- Form kontribusi publik ada di halaman utama (section Kontribusi);
+  admin approve/reject dari panel admin.

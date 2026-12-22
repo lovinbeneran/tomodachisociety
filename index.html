@@ -515,6 +515,14 @@
     .foot-logo{width:64px;height:64px}
     .foot-brand{gap:16px}
   }
+
+  .contrib{background:var(--yellow);border-top:var(--bd);border-bottom:var(--bd);padding:48px 0}
+  .contrib form{background:#fff;border:var(--bd);box-shadow:var(--sh2);border-radius:6px;padding:22px;margin-top:20px}
+  .contrib .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  @media(max-width:640px){.contrib .grid{grid-template-columns:1fr}}
+  .contrib label{display:block;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px}
+  .contrib input,.contrib select,.contrib textarea{width:100%;padding:11px 12px;border:var(--bd);border-radius:6px;font:inherit;font-weight:600;background:#fff}
+  .contrib textarea{min-height:90px}
 </style>
 </head>
 <body>
@@ -937,6 +945,31 @@
   </section>
 </main>
 
+<section class="contrib" id="kontribusi"><div class="wrap">
+  <span class="kicker">★ Kontribusi</span>
+  <h2 style="font-size:clamp(28px,5vw,48px);margin:14px 0 0">Punya info buat arsip?</h2>
+  <p style="font-weight:600;max-width:42em">Kirim info event, komunitas, rental kostum, atau MUA &amp; fotografer. Datanya masuk antrian review admin dulu, baru tampil di arsip. Gratis!</p>
+  <form id="contribForm">
+    <div class="grid">
+      <div><label for="cTujuan">Kategori</label><select id="cTujuan" required>
+        <option value="event">Event &amp; Gathering</option><option value="komunitas">Komunitas</option>
+        <option value="rental">Rental Kostum</option><option value="mua">MUA &amp; Fotografer</option></select></div>
+      <div><label for="cNama">Nama / judul *</label><input id="cNama" required maxlength="200" placeholder="Nama event / komunitas / rental / orang"></div>
+      <div><label for="cKota">Kota *</label><input id="cKota" required maxlength="100" placeholder="cth. Padang"></div>
+      <div><label for="cKategori">Kategori / tipe / fokus</label><input id="cKategori" maxlength="200" placeholder="cth. Gathering / Set Lengkap / MUA"></div>
+      <div><label for="cTanggal">Tanggal (khusus event)</label><input id="cTanggal" maxlength="100" placeholder="cth. 12 Januari 2027"></div>
+      <div><label for="cHarga">Harga / HTM</label><input id="cHarga" maxlength="200" placeholder="cth. Gratis / mulai Rp50.000"></div>
+      <div><label for="cInfo">Info tambahan</label><input id="cInfo" maxlength="300" placeholder="Anggota / ukuran / spesialisasi / venue"></div>
+      <div><label for="cLink">Link / Instagram</label><input id="cLink" maxlength="300" placeholder="@username atau https://…"></div>
+      <div><label for="cPengirim">Nama pengirim</label><input id="cPengirim" maxlength="200"></div>
+      <div><label for="cKontak">Kontak pengirim (tidak ditampilkan)</label><input id="cKontak" maxlength="200" placeholder="WA / email / IG"></div>
+    </div>
+    <label for="cDesc">Deskripsi</label><textarea id="cDesc" maxlength="2000" placeholder="Ceritain singkat: apa, di mana, kenapa seru…"></textarea>
+    <p id="contribMsg" style="font-weight:800" aria-live="polite"></p>
+    <button class="cta-btn" type="submit">Kirim kontribusi →</button>
+  </form>
+</div></section>
+
 <footer>
   <div class="wrap foot">
     <div>
@@ -1118,7 +1151,7 @@
         '<div class="event-top">' +
           '<div class="date-block"><b>' + e.day + '</b><span>' + e.month + '<br>' + e.year + '</span></div>' +
           '<div class="event-badges">' +
-            '<span class="badge contoh">★ Contoh</span>' +
+            (e.contoh === false ? '' : '<span class="badge contoh">★ Contoh</span>') +
             '<span class="badge tipe">' + e.tipe + '</span>' +
           '</div>' +
         '</div>' +
@@ -1134,7 +1167,7 @@
     }).join("");
     eventEmpty.style.display = shown.length ? "none" : "block";
     eventGrid.style.display = shown.length ? "" : "none";
-    eventCount.textContent = "Menampilkan " + shown.length + " dari " + EVENTS.length + " kartu contoh";
+    eventCount.textContent = "Menampilkan " + shown.length + " dari " + EVENTS.length + " kartu";
   }
   function resetEvents(){
     eventSearch.value = ""; eventCity.value = ""; eventMonth.value = "";
@@ -1197,7 +1230,7 @@
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + k.fokus.charAt(0) + '</b><span>' + k.kota + '</span></div>' +
           '<div class="event-badges">' +
-            '<span class="badge contoh">★ Contoh</span>' +
+            (k.contoh === false ? '' : '<span class="badge contoh">★ Contoh</span>') +
             '<span class="badge tipe">' + k.fokus + '</span>' +
           '</div>' +
         '</div>' +
@@ -1214,7 +1247,7 @@
     }).join("");
     komunitasEmpty.style.display = shown.length ? "none" : "block";
     komunitasGrid.style.display = shown.length ? "" : "none";
-    komunitasCount.textContent = "Menampilkan " + shown.length + " dari " + KOMUNITAS.length + " kartu contoh";
+    komunitasCount.textContent = "Menampilkan " + shown.length + " dari " + KOMUNITAS.length + " kartu";
   }
   function resetKomunitas(){
     komunitasSearch.value = ""; komunitasCity.value = ""; komunitasFokus.value = "";
@@ -1278,7 +1311,7 @@
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + r.kategori.charAt(0) + '</b><span>' + r.kota + '</span></div>' +
           '<div class="event-badges">' +
-            '<span class="badge contoh">★ Contoh</span>' +
+            (r.contoh === false ? '' : '<span class="badge contoh">★ Contoh</span>') +
             '<span class="badge tipe">' + r.kategori + '</span>' +
           '</div>' +
         '</div>' +
@@ -1296,7 +1329,7 @@
     }).join("");
     rentalEmpty.style.display = shown.length ? "none" : "block";
     rentalGrid.style.display = shown.length ? "" : "none";
-    rentalCount.textContent = "Menampilkan " + shown.length + " dari " + RENTAL.length + " kartu contoh";
+    rentalCount.textContent = "Menampilkan " + shown.length + " dari " + RENTAL.length + " kartu";
   }
   function resetRental(){
     rentalSearch.value = ""; rentalCity.value = ""; rentalKategori.value = "";
@@ -1363,7 +1396,7 @@
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + initial + '</b><span>' + m.kota + '</span></div>' +
           '<div class="event-badges">' +
-            '<span class="badge contoh">★ Contoh</span>' +
+            (m.contoh === false ? '' : '<span class="badge contoh">★ Contoh</span>') +
             '<span class="badge tipe">' + m.tipe + '</span>' +
           '</div>' +
         '</div>' +
@@ -1381,7 +1414,7 @@
     }).join("");
     muaEmpty.style.display = shown.length ? "none" : "block";
     muaGrid.style.display = shown.length ? "" : "none";
-    muaCount.textContent = "Menampilkan " + shown.length + " dari " + MUA.length + " kartu contoh";
+    muaCount.textContent = "Menampilkan " + shown.length + " dari " + MUA.length + " kartu";
   }
   function resetMua(){
     muaSearch.value = ""; muaCity.value = ""; muaTipe.value = "";
@@ -1394,6 +1427,65 @@
   document.getElementById("muaEmptyReset").addEventListener("click", resetMua);
   document.getElementById("muaFilters").addEventListener("submit", function(e){ e.preventDefault(); });
   renderMua();
+
+
+  /* ===== Data dari API (D1) — fallback ke kartu contoh kalau API kosong/gagal ===== */
+  function splitTanggal(t){
+    var parts = String(t || "").trim().split(/\s+/);
+    if (parts.length >= 3) return { day: parts[0], month: parts[1], year: parts.slice(2).join(" ") };
+    return { day: "★", month: t || "Segera", year: "" };
+  }
+  function loadListings(){
+    var jobs = [
+      ["event", function(rows){ EVENTS = rows.map(function(x){ var d = splitTanggal(x.tanggal);
+        return { title:x.nama, tipe:x.kategori, day:d.day, month:d.month, year:d.year, kota:x.kota,
+          venue:x.venue || x.info, htm:x.harga, desc:x.deskripsi, contoh:!!x.contoh, link:x.link }; });
+        fillOptions(eventCity, unique(EVENTS,"kota").sort(), "Semua kota");
+        fillOptions(eventMonth, unique(EVENTS,"month"), "Semua bulan"); renderEvents(); }],
+      ["komunitas", function(rows){ KOMUNITAS = rows.map(function(x){
+        return { title:x.nama, fokus:x.kategori, kota:x.kota, anggota:x.info, sosmed:x.link,
+          desc:x.deskripsi, contoh:!!x.contoh }; });
+        fillOptions(komunitasCity, unique(KOMUNITAS,"kota").sort(), "Semua kota");
+        fillOptions(komunitasFokus, unique(KOMUNITAS,"fokus"), "Semua fokus"); renderKomunitas(); }],
+      ["rental", function(rows){ RENTAL = rows.map(function(x){
+        return { title:x.nama, kategori:x.kategori, kota:x.kota, harga:x.harga, ukuran:x.info,
+          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh }; });
+        fillOptions(rentalCity, unique(RENTAL,"kota").sort(), "Semua kota");
+        fillOptions(rentalKategori, unique(RENTAL,"kategori"), "Semua kategori"); renderRental(); }],
+      ["mua", function(rows){ MUA = rows.map(function(x){
+        return { title:x.nama, tipe:x.kategori, kota:x.kota, spesialisasi:x.info, harga:x.harga,
+          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh }; });
+        fillOptions(muaCity, unique(MUA,"kota").sort(), "Semua kota"); renderMua(); }]
+    ];
+    jobs.forEach(function(job){
+      fetch("/api/listings?kategori=" + job[0]).then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if (j && j.data && j.data.length) job[1](j.data); })
+        .catch(function(){ /* tetap pakai data contoh */ });
+    });
+  }
+  loadListings();
+
+  document.getElementById("contribForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var msg = document.getElementById("contribMsg");
+    var tujuan = document.getElementById("cTujuan").value;
+    var info = document.getElementById("cInfo").value;
+    var body = { kategori_tujuan: tujuan,
+      nama: document.getElementById("cNama").value, kota: document.getElementById("cKota").value,
+      kategori: document.getElementById("cKategori").value, tanggal: document.getElementById("cTanggal").value,
+      venue: tujuan === "event" ? info : "", harga: document.getElementById("cHarga").value,
+      info: info, link: document.getElementById("cLink").value,
+      pengirim: document.getElementById("cPengirim").value, kontak: document.getElementById("cKontak").value,
+      deskripsi: document.getElementById("cDesc").value };
+    msg.textContent = "Mengirim…";
+    fetch("/api/kontribusi", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+      .then(function(res){
+        msg.textContent = res.ok ? "★ " + res.j.pesan : "⚠ " + (res.j.error || "Gagal mengirim, coba lagi ya.");
+        if (res.ok) e.target.reset();
+      })
+      .catch(function(){ msg.textContent = "⚠ Gagal mengirim, cek koneksi lalu coba lagi."; });
+  });
 
   /* ===== Routing halaman: #event / #arsip-event = halaman Event,
      #komunitas / #arsip-komunitas = halaman Komunitas,

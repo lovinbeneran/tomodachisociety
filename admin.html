@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Tomodachi Society</title>
+<link rel="icon" href="assets/logo.webp">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Archivo+Black&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#FAFAFA;--red:#FF4D4D;--blue:#3A86FF;--yellow:#FFD60A;--bd:3px solid #000;--sh:5px 5px 0 #000}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font-family:Archivo,system-ui,sans-serif;background-image:radial-gradient(rgba(0,0,0,.13) 1.2px,transparent 1.3px);background-size:26px 26px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 60px}
+h1{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:clamp(28px,6vw,52px);margin:10px 0}
+h1 em{color:var(--red);font-style:italic;text-transform:lowercase}
+.card{background:#fff;border:var(--bd);box-shadow:var(--sh);border-radius:6px;padding:20px;margin:18px 0}
+label{display:block;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px 12px;border:var(--bd);border-radius:6px;font:inherit;font-weight:600;background:#fff}
+textarea{min-height:80px}
+button{font:inherit;font-weight:900;text-transform:uppercase;border:var(--bd);border-radius:999px;padding:10px 20px;cursor:pointer;box-shadow:4px 4px 0 #000;background:var(--yellow)}
+button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #000}
+button.red{background:var(--red)}button.blue{background:var(--blue);color:#fff}button.ghost{background:#fff}
+button.small{padding:6px 14px;font-size:13px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.tabs button[aria-selected="true"]{background:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.item{border:var(--bd);border-radius:6px;padding:14px;margin:12px 0;background:#fff;box-shadow:4px 4px 0 #000}
+.item b{font-size:18px}.meta{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600}
+.badge{display:inline-block;background:var(--yellow);border:2px solid #000;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;text-transform:uppercase}
+.badge.pending{background:var(--blue);color:#fff}.badge.approved{background:#7ee08a}.badge.rejected{background:var(--red)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.msg{font-weight:800;margin:12px 0}.err{color:#c00}
+</style></head><body><div class="wrap">
+<p class="meta">★ TOMODACHI SOCIETY — PANEL ADMIN</p>
+<h1>Admin <em>tomodachi</em></h1>
+<div id="loginBox" class="card">
+  <label for="pw">Password admin</label>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Masukkan password admin">
+  <p class="msg err" id="loginMsg"></p>
+  <button id="loginBtn" class="red">Login</button>
+  <p><a href="/">← Balik ke website</a></p>
+</div>
+<div id="panel" hidden>
+  <div class="row"><span class="badge approved">Login sebagai admin</span>
+  <button class="ghost small" id="refreshBtn">Refresh data</button>
+  <button class="ghost small" id="logoutBtn">Logout</button>
+  <a href="/"><button class="ghost small" type="button">Lihat website</button></a></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+</div>
+<script>
+const KATS={event:"Event & Gathering",komunitas:"Komunitas",rental:"Rental Kostum",mua:"MUA & Fotografer",kontribusi:"Antrian Kontribusi"};
+const FIELD_LABEL={nama:"Nama / judul",kota:"Kota",kategori:"Kategori / tipe / fokus",tanggal:"Tanggal (event)",venue:"Venue (event)",harga:"Harga / HTM",info:"Info tambahan (anggota/ukuran/spesialisasi)",deskripsi:"Deskripsi",link:"Link / sosmed",status:"Status",contoh:"Data contoh? (1=ya, 0=tidak)"};
+let token=sessionStorage.getItem("ts_admin_token")||"", data={}, aktif="event", editId=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{"content-type":"application/json",authorization:"Bearer "+token,...(opts.headers||{})}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+async function login(){
+  try{
+    const r=await fetch("/api/admin/login",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({password:$("pw").value})});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"Login gagal");
+    token=j.token; sessionStorage.setItem("ts_admin_token",token);
+    await load();
+  }catch(e){ $("loginMsg").textContent=e.message; }
+}
+async function load(){
+  data=await api("/api/admin/data");
+  $("loginBox").hidden=true; $("panel").hidden=false;
+  renderTabs(); render();
+}
+function renderTabs(){
+  $("tabs").innerHTML=Object.entries(KATS).map(([k,label])=>{
+    const n=(data[k]||[]).length, pend=k==="kontribusi"?(data[k]||[]).filter(x=>x.status==="pending").length:0;
+    return `<button data-kat="${k}" aria-selected="${aktif===k}">${label} (${n}${pend?" · "+pend+" pending":""})</button>`;
+  }).join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{aktif=b.dataset.kat;editId=null;renderTabs();render();});
+}
+function formHtml(item={}){
+  const fields=["nama","kota","kategori","tanggal","venue","harga","info","link","status","contoh"];
+  return `<form id="itemForm" class="card"><h2>${editId?"Edit":"Tambah"} data — ${KATS[aktif]}</h2><div class="grid">`+
+    fields.map(f=>`<div><label>${FIELD_LABEL[f]}</label>${
+      f==="status"?`<select name="status">${["approved","draft","pending","rejected"].map(s=>`<option ${item.status===s?"selected":""}>${s}</option>`).join("")}</select>`
+      :`<input name="${f}" value="${esc(item[f]??(f==="contoh"?0:""))}">`}</div>`).join("")+
+    `</div><label>${FIELD_LABEL.deskripsi}</label><textarea name="deskripsi">${esc(item.deskripsi||"")}</textarea>
+     <p class="msg" id="formMsg"></p>
+     <div class="row"><button class="red" type="submit">${editId?"Simpan perubahan":"Tambah data"}</button>
+     ${editId?'<button class="ghost" type="button" id="cancelEdit">Batal edit</button>':""}</div></form>`;
+}
+function render(){
+  const list=data[aktif]||[];
+  if(aktif==="kontribusi"){
+    $("content").innerHTML=list.length?list.map(k=>`<div class="item">
+      <span class="badge ${esc(k.status)}">${esc(k.status)}</span> <span class="badge">${esc(KATS[k.kategori_tujuan]||k.kategori_tujuan)}</span>
+      <div><b>${esc(k.nama)}</b></div>
+      <p class="meta">${esc(k.kota)} · ${esc(k.kategori)} · ${esc(k.tanggal)} · ${esc(k.harga)} · ${esc(k.link)}</p>
+      <p>${esc(k.deskripsi)}</p>
+      <p class="meta">Pengirim: ${esc(k.pengirim)} · Kontak: ${esc(k.kontak)}</p>
+      ${k.status==="pending"?`<div class="row"><button class="small blue" data-approve="${k.id}">Approve → tampil</button>
+      <button class="small red" data-reject="${k.id}">Reject</button></div>`:""}
+    </div>`).join(""):'<div class="card">Antrian kosong. 🎉</div>';
+    $("content").querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>act(b.dataset.approve,"approve"));
+    $("content").querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>act(b.dataset.reject,"reject"));
+    return;
+  }
+  const editing=list.find(x=>x.id===editId)||{};
+  $("content").innerHTML=formHtml(editing)+(list.length?list.map(k=>`<div class="item">
+    ${k.contoh?'<span class="badge">★ Contoh</span>':""} <span class="badge ${esc(k.status)}">${esc(k.status)}</span>
+    <div><b>${esc(k.nama)}</b></div>
+    <p class="meta">${esc(k.kota)} · ${esc(k.kategori)} · ${esc(k.tanggal)} · ${esc(k.harga)} · ${esc(k.link)}</p>
+    <p>${esc(k.deskripsi)}</p>
+    <div class="row"><button class="small blue" data-edit="${k.id}">Edit</button>
+    <button class="small red" data-del="${k.id}">Hapus</button></div></div>`).join("")
+    :'<div class="card">Belum ada data di kategori ini.</div>');
+  $("itemForm").onsubmit=async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target), body=Object.fromEntries(fd.entries());
+    body.contoh=Number(body.contoh)?1:0;
+    try{
+      if(editId) await api(`/api/admin/${aktif}/${editId}`,{method:"PUT",body:JSON.stringify(body)});
+      else await api(`/api/admin/${aktif}`,{method:"POST",body:JSON.stringify(body)});
+      editId=null; await load();
+    }catch(err){ $("formMsg").textContent=err.message; $("formMsg").className="msg err"; }
+  };
+  const cancel=$("cancelEdit"); if(cancel) cancel.onclick=()=>{editId=null;render();};
+  $("content").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{editId=Number(b.dataset.edit);render();window.scrollTo({top:0,behavior:"smooth"});});
+  $("content").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Hapus data ini permanen?"))return;
+    await api(`/api/admin/${aktif}/${b.dataset.del}`,{method:"DELETE"}); await load();
+  });
+}
+async function act(id,action){
+  await api(`/api/admin/kontribusi/${id}/${action}`,{method:"POST",body:"{}"}); await load();
+}
+$("loginBtn").onclick=login;
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+$("refreshBtn").onclick=()=>load();
+$("logoutBtn").onclick=()=>{token="";sessionStorage.removeItem("ts_admin_token");location.reload();};
+if(token) load().catch(()=>{token="";sessionStorage.removeItem("ts_admin_token");});
+</script></body></html>
