@@ -382,6 +382,8 @@
     border:2px solid var(--black);border-radius:4px;padding:2px 7px;
   }
   .event-card p{margin:0;font-weight:600;font-size:15px;line-height:1.55}
+  .card-photo{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border:var(--bd);border-radius:var(--r);box-shadow:var(--sh1);background:var(--paper)}
+  .contrib-photo-preview{display:block;width:100%;max-width:340px;aspect-ratio:16/10;object-fit:cover;border:var(--bd);border-radius:var(--r);box-shadow:var(--sh1);margin-top:10px}
   .event-foot{margin-top:auto;padding-top:4px}
   .card-btn{
     display:inline-flex;align-items:center;gap:8px;min-height:46px;
@@ -973,6 +975,9 @@
       <div><label for="cKontak">Kontak pengirim (tidak ditampilkan)</label><input id="cKontak" maxlength="200" placeholder="WA / email / IG"></div>
     </div>
     <label for="cDesc">Deskripsi</label><textarea id="cDesc" maxlength="2000" placeholder="Ceritain singkat: apa, di mana, kenapa seru…"></textarea>
+    <label for="cFoto">Foto (opsional, JPG/PNG/WebP — otomatis dikompres, tampil setelah di-approve admin)</label>
+    <input id="cFoto" type="file" accept="image/jpeg,image/png,image/webp">
+    <img id="cFotoPreview" class="contrib-photo-preview" alt="Preview foto kontribusi" hidden>
     <p id="contribMsg" style="font-weight:800" aria-live="polite"></p>
     <button class="cta-btn" type="submit">Kirim kontribusi →</button>
   </form>
@@ -1156,6 +1161,7 @@
     });
     eventGrid.innerHTML = shown.map(function(e){
       return '<article class="event-card">' +
+        (e.foto ? '<img class="card-photo" src="' + e.foto + '" alt="Foto ' + e.title + '" loading="lazy">' : '') +
         '<div class="event-top">' +
           '<div class="date-block"><b>' + e.day + '</b><span>' + e.month + '<br>' + e.year + '</span></div>' +
           '<div class="event-badges">' +
@@ -1235,6 +1241,7 @@
     });
     komunitasGrid.innerHTML = shown.map(function(k){
       return '<article class="event-card">' +
+        (k.foto ? '<img class="card-photo" src="' + k.foto + '" alt="Foto ' + k.title + '" loading="lazy">' : '') +
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + k.fokus.charAt(0) + '</b><span>' + k.kota + '</span></div>' +
           '<div class="event-badges">' +
@@ -1316,6 +1323,7 @@
     });
     rentalGrid.innerHTML = shown.map(function(r){
       return '<article class="event-card">' +
+        (r.foto ? '<img class="card-photo" src="' + r.foto + '" alt="Foto ' + r.title + '" loading="lazy">' : '') +
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + r.kategori.charAt(0) + '</b><span>' + r.kota + '</span></div>' +
           '<div class="event-badges">' +
@@ -1401,6 +1409,7 @@
     muaGrid.innerHTML = shown.map(function(m){
       var initial = m.tipe === "MUA" ? "M" : (m.tipe === "Fotografer" ? "F" : "★");
       return '<article class="event-card">' +
+        (m.foto ? '<img class="card-photo" src="' + m.foto + '" alt="Foto ' + m.title + '" loading="lazy">' : '') +
         '<div class="event-top">' +
           '<div class="date-block comm-avatar"><b>' + initial + '</b><span>' + m.kota + '</span></div>' +
           '<div class="event-badges">' +
@@ -1447,22 +1456,22 @@
     var jobs = [
       ["event", function(rows){ EVENTS = rows.map(function(x){ var d = splitTanggal(x.tanggal);
         return { title:x.nama, tipe:x.kategori, day:d.day, month:d.month, year:d.year, kota:x.kota,
-          venue:x.venue || x.info, htm:x.harga, desc:x.deskripsi, contoh:!!x.contoh, link:x.link }; });
+          venue:x.venue || x.info, htm:x.harga, desc:x.deskripsi, contoh:!!x.contoh, link:x.link, foto:x.foto?"/api/foto/"+x.foto:"" }; });
         fillOptions(eventCity, unique(EVENTS,"kota").sort(), "Semua kota");
         fillOptions(eventMonth, unique(EVENTS,"month"), "Semua bulan"); renderEvents(); }],
       ["komunitas", function(rows){ KOMUNITAS = rows.map(function(x){
         return { title:x.nama, fokus:x.kategori, kota:x.kota, anggota:x.info, sosmed:x.link,
-          desc:x.deskripsi, contoh:!!x.contoh }; });
+          desc:x.deskripsi, contoh:!!x.contoh, foto:x.foto?"/api/foto/"+x.foto:"" }; });
         fillOptions(komunitasCity, unique(KOMUNITAS,"kota").sort(), "Semua kota");
         fillOptions(komunitasFokus, unique(KOMUNITAS,"fokus"), "Semua fokus"); renderKomunitas(); }],
       ["rental", function(rows){ RENTAL = rows.map(function(x){
         return { title:x.nama, kategori:x.kategori, kota:x.kota, harga:x.harga, ukuran:x.info,
-          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh }; });
+          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh, foto:x.foto?"/api/foto/"+x.foto:"" }; });
         fillOptions(rentalCity, unique(RENTAL,"kota").sort(), "Semua kota");
         fillOptions(rentalKategori, unique(RENTAL,"kategori"), "Semua kategori"); renderRental(); }],
       ["mua", function(rows){ MUA = rows.map(function(x){
         return { title:x.nama, tipe:x.kategori, kota:x.kota, spesialisasi:x.info, harga:x.harga,
-          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh }; });
+          sosmed:x.link, desc:x.deskripsi, contoh:!!x.contoh, foto:x.foto?"/api/foto/"+x.foto:"" }; });
         fillOptions(muaCity, unique(MUA,"kota").sort(), "Semua kota"); renderMua(); }]
     ];
     jobs.forEach(function(job){
@@ -1473,6 +1482,44 @@
   }
   loadListings();
 
+  function kompresFoto(file){
+    if (!file) return Promise.resolve("");
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return Promise.reject(new Error("Foto harus JPG/PNG/WebP"));
+    if (file.size > 12*1024*1024) return Promise.reject(new Error("Foto terlalu besar (maks 12MB)"));
+    function gambar(src, w, h){
+      var scale = Math.min(1, 800 / w), c = document.createElement("canvas");
+      c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+      return new Promise(function(res){
+        c.toBlob(function(b){
+          if (b && b.type === "image/webp") return res(b);
+          c.toBlob(res, "image/jpeg", 0.85);
+        }, "image/webp", 0.82);
+      }).then(function(blob){
+        return new Promise(function(res, rej){
+          var fr = new FileReader();
+          fr.onload = function(){ res(fr.result); }; fr.onerror = rej;
+          fr.readAsDataURL(blob);
+        });
+      });
+    }
+    if (window.createImageBitmap) {
+      return createImageBitmap(file).then(function(bmp){ return gambar(bmp, bmp.width, bmp.height); })
+        .catch(function(){ return kompresFotoImg(file, gambar); });
+    }
+    return kompresFotoImg(file, gambar);
+  }
+  function kompresFotoImg(file, gambar){
+    return new Promise(function(res, rej){
+      var i = new Image();
+      i.onload = function(){ gambar(i, i.naturalWidth, i.naturalHeight).then(res, rej); };
+      i.onerror = rej; i.src = URL.createObjectURL(file);
+    });
+  }
+  document.getElementById("cFoto").addEventListener("change", function(e){
+    var f = e.target.files[0], pv = document.getElementById("cFotoPreview");
+    if (f) { pv.src = URL.createObjectURL(f); pv.hidden = false; } else pv.hidden = true;
+  });
   document.getElementById("contribForm").addEventListener("submit", function(e){
     e.preventDefault();
     var msg = document.getElementById("contribMsg");
@@ -1486,13 +1533,16 @@
       pengirim: document.getElementById("cPengirim").value, kontak: document.getElementById("cKontak").value,
       deskripsi: document.getElementById("cDesc").value };
     msg.textContent = "Mengirim…";
-    fetch("/api/kontribusi", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) })
+    kompresFoto(document.getElementById("cFoto").files[0]).then(function(fotoData){
+      if (fotoData) body.foto_data = fotoData;
+      return fetch("/api/kontribusi", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(body) });
+    })
       .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
       .then(function(res){
         msg.textContent = res.ok ? "★ " + res.j.pesan : "⚠ " + (res.j.error || "Gagal mengirim, coba lagi ya.");
-        if (res.ok) e.target.reset();
+        if (res.ok) { e.target.reset(); document.getElementById("cFotoPreview").hidden = true; }
       })
-      .catch(function(){ msg.textContent = "⚠ Gagal mengirim, cek koneksi lalu coba lagi."; });
+      .catch(function(err){ msg.textContent = "⚠ " + (err && err.message ? err.message : "Gagal mengirim, cek koneksi lalu coba lagi."); });
   });
 
   /* ===== Routing halaman: #event / #arsip-event = halaman Event,

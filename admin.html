@@ -26,6 +26,7 @@ button.small{padding:6px 14px;font-size:13px}
 .badge.pending{background:var(--blue);color:#fff}.badge.approved{background:#7ee08a}.badge.rejected{background:var(--red)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
 .msg{font-weight:800;margin:12px 0}.err{color:#c00}
+.thumb{display:block;width:100%;max-width:340px;aspect-ratio:16/10;object-fit:cover;border:var(--bd);border-radius:6px;box-shadow:4px 4px 0 #000;margin:10px 0;background:#fff}
 </style></head><body><div class="wrap">
 <p class="meta">★ TOMODACHI SOCIETY — PANEL ADMIN</p>
 <h1>Admin <em>tomodachi</em></h1>
@@ -57,6 +58,23 @@ async function api(path,opts={}){
   if(!r.ok) throw new Error(j.error||("HTTP "+r.status));
   return j;
 }
+
+// Kompres foto di browser: maks lebar 800px, WebP (fallback JPEG), hasil data URL.
+async function kompresFoto(file){
+  if(!file) return "";
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Foto harus JPG/PNG/WebP");
+  if(file.size>12*1024*1024) throw new Error("Foto terlalu besar (maks 12MB)");
+  const bmp=await createImageBitmap(file).catch(()=>null);
+  let w,h,src=bmp;
+  if(bmp){ w=bmp.width; h=bmp.height; }
+  else{ src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);}); w=src.naturalWidth; h=src.naturalHeight; }
+  const scale=Math.min(1,800/w), c=document.createElement("canvas");
+  c.width=Math.round(w*scale); c.height=Math.round(h*scale);
+  c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+  let blob=await new Promise(r=>c.toBlob(r,"image/webp",0.82));
+  if(!blob||blob.type!=="image/webp") blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
+  return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob);});
+}
 async function login(){
   try{
     const r=await fetch("/api/admin/login",{method:"POST",headers:{"content-type":"application/json"},
@@ -86,6 +104,10 @@ function formHtml(item={}){
       f==="status"?`<select name="status">${["approved","draft","pending","rejected"].map(s=>`<option ${item.status===s?"selected":""}>${s}</option>`).join("")}</select>`
       :`<input name="${f}" value="${esc(item[f]??(f==="contoh"?0:""))}">`}</div>`).join("")+
     `</div><label>${FIELD_LABEL.deskripsi}</label><textarea name="deskripsi">${esc(item.deskripsi||"")}</textarea>
+     <label>Foto listing (opsional, JPG/PNG/WebP — otomatis dikompres)</label>
+     ${item.foto?`<img class="thumb" id="fotoPreview" src="/api/foto/${esc(item.foto)}" alt="Foto listing saat ini">`:'<img class="thumb" id="fotoPreview" alt="Preview foto" hidden>'}
+     <input type="file" id="fotoFile" accept="image/jpeg,image/png,image/webp">
+     ${item.foto?'<label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="fotoHapus" style="width:auto"> Hapus foto saat ini</label>':""}
      <p class="msg" id="formMsg"></p>
      <div class="row"><button class="red" type="submit">${editId?"Simpan perubahan":"Tambah data"}</button>
      ${editId?'<button class="ghost" type="button" id="cancelEdit">Batal edit</button>':""}</div></form>`;
@@ -96,6 +118,7 @@ function render(){
     $("content").innerHTML=list.length?list.map(k=>`<div class="item">
       <span class="badge ${esc(k.status)}">${esc(k.status)}</span> <span class="badge">${esc(KATS[k.kategori_tujuan]||k.kategori_tujuan)}</span>
       <div><b>${esc(k.nama)}</b></div>
+      ${k.foto?`<img class="thumb" src="/api/foto/${esc(k.foto)}" alt="Foto kontribusi">`:""}
       <p class="meta">${esc(k.kota)} · ${esc(k.kategori)} · ${esc(k.tanggal)} · ${esc(k.harga)} · ${esc(k.link)}</p>
       <p>${esc(k.deskripsi)}</p>
       <p class="meta">Pengirim: ${esc(k.pengirim)} · Kontak: ${esc(k.kontak)}</p>
@@ -110,16 +133,29 @@ function render(){
   $("content").innerHTML=formHtml(editing)+(list.length?list.map(k=>`<div class="item">
     ${k.contoh?'<span class="badge">★ Contoh</span>':""} <span class="badge ${esc(k.status)}">${esc(k.status)}</span>
     <div><b>${esc(k.nama)}</b></div>
+    ${k.foto?`<img class="thumb" src="/api/foto/${esc(k.foto)}" alt="Foto listing">`:""}
     <p class="meta">${esc(k.kota)} · ${esc(k.kategori)} · ${esc(k.tanggal)} · ${esc(k.harga)} · ${esc(k.link)}</p>
     <p>${esc(k.deskripsi)}</p>
     <div class="row"><button class="small blue" data-edit="${k.id}">Edit</button>
     <button class="small red" data-del="${k.id}">Hapus</button></div></div>`).join("")
     :'<div class="card">Belum ada data di kategori ini.</div>');
+  const fotoFile=$("fotoFile");
+  if(fotoFile) fotoFile.onchange=()=>{const f=fotoFile.files[0],pv=$("fotoPreview");
+    if(f&&pv){pv.src=URL.createObjectURL(f);pv.hidden=false;}};
   $("itemForm").onsubmit=async e=>{
     e.preventDefault();
     const fd=new FormData(e.target), body=Object.fromEntries(fd.entries());
+    delete body.fotoFile;
     body.contoh=Number(body.contoh)?1:0;
     try{
+      const f=fotoFile&&fotoFile.files[0];
+      if(f){
+        $("formMsg").textContent="Mengompres & mengupload foto…"; $("formMsg").className="msg";
+        const up=await api("/api/admin/foto",{method:"POST",body:JSON.stringify({data:await kompresFoto(f)})});
+        body.foto=up.key;
+      }else if($("fotoHapus")&&$("fotoHapus").checked) body.foto="";
+      else if(editId) body.foto=editing.foto||"";
+      else body.foto="";
       if(editId) await api(`/api/admin/${aktif}/${editId}`,{method:"PUT",body:JSON.stringify(body)});
       else await api(`/api/admin/${aktif}`,{method:"POST",body:JSON.stringify(body)});
       editId=null; await load();

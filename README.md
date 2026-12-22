@@ -39,3 +39,6 @@ single-file yang setara untuk penyimpanan source.
   (Settings → Variables and secrets). Jangan commit password ke repo.
 - Form kontribusi publik ada di halaman utama (section Kontribusi);
   admin approve/reject dari panel admin.
+- Foto listing: upload dari panel admin atau form kontribusi (opsional).
+  Browser mengompres maks 800px WebP/JPEG, file disimpan sebagai blob di
+  D1 (tabel `foto`), disajikan di `/api/foto/<key>`. Tanpa R2/biaya tambahan.
